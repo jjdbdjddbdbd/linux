@@ -1,3 +1,4 @@
+make ARCH=arm64 SUBARCH=arm64 CLANG_TRIPLE=aarch64-linux-gnu- LLVM=1 -j4 distclean
 make ARCH=arm64 SUBARCH=arm64 CLANG_TRIPLE=aarch64-linux-gnu- LLVM=1 -j4 msm8998_defconfig
 ./scripts/config --enable ARCH_QCOM
 ./scripts/config --enable COMMON_CLK_QCOM
@@ -21,5 +22,8 @@ make ARCH=arm64 SUBARCH=arm64 CLANG_TRIPLE=aarch64-linux-gnu- LLVM=1 -j4 msm8998
 ./scripts/config --enable EXT4_FS
 ./scripts/config --enable COMPAT
 scripts/config --enable DRM_PANEL_SAMSUNG_S6E3FC1
- make ARCH=arm64 SUBARCH=arm64 CLANG_TRIPLE=aarch64-linux-gnu- LLVM=1 -j4 olddefconfig
+make ARCH=arm64 SUBARCH=arm64 CLANG_TRIPLE=aarch64-linux-gnu- LLVM=1 -j4 olddefconfig
 make ARCH=arm64 SUBARCH=arm64 CLANG_TRIPLE=aarch64-linux-gnu- LLVM=1 -j4
+make ARCH=arm64 SUBARCH=arm64 CLANG_TRIPLE=aarch64-linux-gnu- LLVM=1 -j4 Image.gz
+cat arch/arm64/boot/Image.gz arch/arm64/boot/dts/qcom/msm8998-oneplus-dumpling.dtb > Image.gz-dtb
+python -m http.server
