@@ -36,6 +36,7 @@
 
 &mdss {
 	status = "okay";
+	resets = <&mmcc MDSS_BCR>;
 };
 
 &mdss_mdp {
