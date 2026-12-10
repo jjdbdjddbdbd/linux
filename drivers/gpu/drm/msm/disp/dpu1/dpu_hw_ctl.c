@@ -100,6 +100,14 @@ static inline void dpu_hw_ctl_trigger_start(struct dpu_hw_ctl *ctx)
 
 static inline bool dpu_hw_ctl_is_started(struct dpu_hw_ctl *ctx)
 {
+	/*
+	 * On pre-SDM845 DPU hardware the CTL_START status bit reads as zero
+	 * even after a command-mode kickoff. Treat it as started so the caller
+	 * waits for the pingpong completion instead of a missing CTL_START IRQ.
+	 */
+	if (ctx->mdss_ver->core_major_ver < 4)
+		return true;
+
 	return !!(DPU_REG_READ(&ctx->hw, CTL_START) & BIT(0));
 }
 
