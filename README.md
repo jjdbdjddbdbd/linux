@@ -4,7 +4,7 @@
 
 ## 当前启动画面
 
-![OnePlus 5T initramfs 启动画面](Documentation/images/oneplus5t-initramfs.png)
+![](Documentation/images/oneplus5t-initramfs.png)
 
 截图通过 USB ADB 获取：使用 `adb exec-out cat /dev/fb0` 读取 framebuffer 原始数据，再依据 framebuffer 参数转换为 PNG。截图时分辨率为 1080×2160、32 bpp、stride 为 4352 字节。
 
