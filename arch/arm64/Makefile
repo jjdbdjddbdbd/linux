@@ -166,6 +166,8 @@ boot		:= arch/arm64/boot
 BOOT_TARGETS	:= Image vmlinuz.efi image.fit
 
 PHONY += $(BOOT_TARGETS)
+PHONY += initramfs
+PHONY += bootimg
 
 ifeq ($(CONFIG_EFI_ZBOOT),)
 KBUILD_IMAGE	:= $(boot)/Image.gz
@@ -177,8 +179,23 @@ all:	$(notdir $(KBUILD_IMAGE)) Image.gz-dtb
 
 image.fit: dtbs
 
+quiet_cmd_cat_imagegzdtb = CAT     $(boot)/Image.gz-dtb
+      cmd_cat_imagegzdtb = cat $(boot)/Image.gz $(boot)/dts/qcom/msm8998-oneplus-dumpling.dtb > $(boot)/Image.gz-dtb
+
 Image.gz-dtb: Image.gz dtbs
-	$(Q)cat $(boot)/Image.gz $(boot)/dts/qcom/msm8998-oneplus-dumpling.dtb > $(boot)/Image.gz-dtb
+	$(call cmd,cat_imagegzdtb)
+
+quiet_cmd_pack_initramfs = PACK    $(boot)/initramfs.cpio.gz
+      cmd_pack_initramfs = cd $(srctree)/arch/arm64/boot/initramfs && find . -print0 | cpio --null -o -H newc > $(objtree)/$(boot)/initramfs.cpio && gzip -9 -f $(objtree)/$(boot)/initramfs.cpio
+
+initramfs: Image.gz-dtb
+	$(call cmd,pack_initramfs)
+
+quiet_cmd_create_bootimg = BOOTIMG $(boot)/boot.img
+      cmd_create_bootimg = abootimg --create $(objtree)/$(boot)/boot.img -f $(srctree)/$(boot)/bootimg.cfg -k $(objtree)/$(boot)/Image.gz-dtb -r $(objtree)/$(boot)/initramfs.cpio.gz
+
+bootimg: Image.gz-dtb initramfs
+	$(call cmd,create_bootimg)
 
 vmlinuz.efi image.fit: Image
 $(BOOT_TARGETS): vmlinux

@@ -1,0 +1,100 @@
+#!/bin/sh
+mount -t proc none /proc
+mount -t sysfs none /sys
+mount -t devtmpfs none /dev
+echo 8 > /proc/sys/kernel/printk
+
+screen()
+{
+	[ -c /dev/tty0 ] || return
+	printf '%s\n' "$*" > /dev/tty0
+}
+
+start_shell()
+{
+	exec /bin/busybox setsid /bin/busybox cttyhack /bin/sh
+}
+
+if [ -c /dev/tty0 ]; then
+	dmesg > /dev/tty0
+fi
+
+if [ -w /sys/class/graphics/fb0/blank ]; then
+	echo 0 > /sys/class/graphics/fb0/blank
+fi
+screen "OnePlus 5T initramfs starting..."
+
+mkdir -p /tmp /dev/usb-ffs/adb /dev/socket /sys/kernel/config
+if ! mount -t configfs none /sys/kernel/config; then
+	echo "Unable to mount configfs"
+	screen "ERROR: unable to mount configfs"
+	start_shell
+fi
+
+screen "Configuring USB ADB..."
+g=/sys/kernel/config/usb_gadget/debug
+mkdir -p "$g/strings/0x409" "$g/configs/c.1/strings/0x409" \
+	"$g/functions/ffs.adb"
+echo 0x1d6b > "$g/idVendor"
+echo 0x0104 > "$g/idProduct"
+echo OnePlus5T-debug > "$g/strings/0x409/serialnumber"
+echo Linux > "$g/strings/0x409/manufacturer"
+echo "OnePlus 5T debug console" > "$g/strings/0x409/product"
+echo "ADB" > "$g/configs/c.1/strings/0x409/configuration"
+echo 250 > "$g/configs/c.1/MaxPower"
+ln -s "$g/functions/ffs.adb" "$g/configs/c.1/ffs.adb"
+
+if ! mount -t functionfs adb /dev/usb-ffs/adb; then
+	echo "Unable to mount FunctionFS; check CONFIG_USB_CONFIGFS_F_FS"
+	screen "ERROR: unable to mount FunctionFS"
+	start_shell
+fi
+export LD_LIBRARY_PATH=/usr/lib/aarch64-linux-gnu/android:/usr/lib/aarch64-linux-gnu:/lib/aarch64-linux-gnu
+export PATH=/sbin:/bin:/usr/sbin:/usr/bin
+/usr/lib/android-sdk/platform-tools/adbd \
+	>/tmp/adbd.log 2>&1 &
+adbd_pid=$!
+
+attempt=0
+while [ "$attempt" -lt 15 ] && {
+	[ ! -e /dev/usb-ffs/adb/ep1 ] || [ ! -e /dev/usb-ffs/adb/ep2 ]
+}; do
+	if ! kill -0 "$adbd_pid" 2>/dev/null; then
+		echo "adbd exited; see /tmp/adbd.log"
+		cat /tmp/adbd.log
+		break
+	fi
+	sleep 1
+	attempt=$((attempt + 1))
+done
+
+if [ -e /dev/usb-ffs/adb/ep1 ] && [ -e /dev/usb-ffs/adb/ep2 ]; then
+	udc=
+	for controller in /sys/class/udc/*; do
+		[ -e "$controller" ] || continue
+		udc=${controller##*/}
+		break
+	done
+	if [ -n "$udc" ]; then
+		if echo "$udc" > "$g/UDC"; then
+			echo "ADB gadget bound to UDC $udc"
+			screen "ADB gadget bound to $udc"
+		else
+			echo "Unable to bind ADB gadget to UDC $udc"
+			screen "ERROR: unable to bind ADB gadget"
+		fi
+	else
+		echo "No USB Device Controller found under /sys/class/udc"
+		screen "ERROR: no USB Device Controller"
+	fi
+else
+	echo "ADB FunctionFS endpoints were not created; see /tmp/adbd.log"
+	cat /tmp/adbd.log
+	screen "ERROR: ADB endpoints missing"
+fi
+
+[ -e /proc/sys/kernel/dmesg_restrict ] && echo 0 > /proc/sys/kernel/dmesg_restrict
+mkdir -p /dev/pts
+mount -t devpts devpts /dev/pts
+echo "OnePlus 5T initramfs ready; connect with adb shell."
+start_shell
