@@ -173,9 +173,12 @@ else
 KBUILD_IMAGE	:= $(boot)/vmlinuz.efi
 endif
 
-all:	$(notdir $(KBUILD_IMAGE))
+all:	$(notdir $(KBUILD_IMAGE)) Image.gz-dtb
 
 image.fit: dtbs
+
+Image.gz-dtb: $(boot)/Image.gz dtbs
+	$(Q)cat $(boot)/Image.gz $(boot)/dts/qcom/msm8998-oneplus-dumpling.dtb > $(objtree)/Image.gz-dtb
 
 vmlinuz.efi image.fit: Image
 $(BOOT_TARGETS): vmlinux
