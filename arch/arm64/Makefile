@@ -175,7 +175,7 @@ else
 KBUILD_IMAGE	:= $(boot)/vmlinuz.efi
 endif
 
-all:	$(notdir $(KBUILD_IMAGE)) Image.gz-dtb
+all:	$(notdir $(KBUILD_IMAGE)) Image.gz-dtb bootimg
 
 image.fit: dtbs
 
