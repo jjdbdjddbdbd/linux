@@ -27,5 +27,6 @@ scripts/config --enable EXT4_FS
 scripts/config --enable COMPAT
 scripts/config --enable DRM_PANEL_SAMSUNG_S6E3FC1
 scripts/config --enable PCI
+scripts/config --disable EFI_ZBOOT
 make ARCH=arm64 SUBARCH=arm64 CLANG_TRIPLE=aarch64-linux-gnu- LLVM=1 -j4 olddefconfig
 make ARCH=arm64 SUBARCH=arm64 CLANG_TRIPLE=aarch64-linux-gnu- LLVM=1 -j4
