@@ -9,4 +9,4 @@
 
 ## 编译工具链
 
-内核使用 Android NDK 30 编译。setup_kernel.sh
+内核使用 Android NDK 30 编译。
