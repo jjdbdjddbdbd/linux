@@ -186,13 +186,13 @@ Image.gz-dtb: Image.gz dtbs
 	$(call cmd,cat_imagegzdtb)
 
 quiet_cmd_pack_initramfs = PACK    $(boot)/initramfs.cpio.gz
-      cmd_pack_initramfs = cd $(srctree)/arch/arm64/boot/initramfs && find . -print0 | cpio --null -o -H newc > $(boot)/initramfs.cpio && gzip -9 -f $(boot)/initramfs.cpio
+      cmd_pack_initramfs = cd $(boot)/initramfs && find . -print0 | cpio --quiet --null -o -H newc > ../initramfs.cpio && gzip -9 -f ../initramfs.cpio
 
 initramfs: Image.gz-dtb
 	$(call cmd,pack_initramfs)
 
 quiet_cmd_create_bootimg = BOOTIMG $(boot)/boot.img
-      cmd_create_bootimg = abootimg --create $(objtree)/$(boot)/boot.img -f $(srctree)/$(boot)/bootimg.cfg -k $(objtree)/$(boot)/Image.gz-dtb -r $(objtree)/$(boot)/initramfs.cpio.gz
+      cmd_create_bootimg = abootimg --create $(objtree)/$(boot)/boot.img -f $(srctree)/$(boot)/bootimg.cfg -k $(objtree)/$(boot)/Image.gz-dtb -r $(objtree)/$(boot)/initramfs.cpio.gz >/dev/null 2>&1
 
 bootimg: Image.gz-dtb initramfs
 	$(call cmd,create_bootimg)
