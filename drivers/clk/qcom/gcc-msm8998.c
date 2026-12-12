@@ -2858,6 +2858,7 @@ static struct clk_branch gcc_pcie_clkref_clk = {
 
 static struct clk_branch gcc_rx1_usb2_clkref_clk = {
 	.halt_reg = 0x88014,
+	.halt_check = BRANCH_HALT_SKIP,
 	.clkr = {
 		.enable_reg = 0x88014,
 		.enable_mask = BIT(0),

@@ -186,7 +186,7 @@ Image.gz-dtb: Image.gz dtbs
 	$(call cmd,cat_imagegzdtb)
 
 quiet_cmd_pack_initramfs = PACK    $(boot)/initramfs.cpio.gz
-      cmd_pack_initramfs = cd $(boot)/initramfs && find . -print0 | cpio --quiet --null -o -H newc > ../initramfs.cpio && gzip -9 -f ../initramfs.cpio
+      cmd_pack_initramfs = cd $(boot)/initramfs && mkdir -p {dev,etc,proc,sbin,sys} && find . -print0 | cpio --quiet --null -o -H newc > ../initramfs.cpio && gzip -9 -f ../initramfs.cpio
 
 initramfs: Image.gz-dtb
 	$(call cmd,pack_initramfs)
