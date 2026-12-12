@@ -1,7 +1,4 @@
 #!/bin/sh
-mkdir /proc
-mkdir /sys
-mkdir /dev
 mount -t proc none /proc
 mount -t sysfs none /sys
 mount -t devtmpfs none /dev
@@ -53,7 +50,7 @@ if ! mount -t functionfs adb /dev/usb-ffs/adb; then
 	start_shell
 fi
 export LD_LIBRARY_PATH=/usr/lib/aarch64-linux-gnu/android:/usr/lib/aarch64-linux-gnu:/lib/aarch64-linux-gnu
-export PATH=/usr/bin
+export PATH=/bin
 /usr/lib/android-sdk/platform-tools/adbd \
 	>/tmp/adbd.log 2>&1 &
 adbd_pid=$!
