@@ -15,10 +15,6 @@ start_shell()
 	exec /bin/busybox setsid /bin/busybox cttyhack /bin/sh
 }
 
-if [ -c /dev/tty0 ]; then
-	dmesg > /dev/tty0
-fi
-
 if [ -w /sys/class/graphics/fb0/blank ]; then
 	echo 0 > /sys/class/graphics/fb0/blank
 fi
