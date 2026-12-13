@@ -21,7 +21,7 @@ start_rmtfs()
 		[ -r "$partition/uevent" ] || continue
 		partname=$(sed -n 's/^PARTNAME=//p' "$partition/uevent")
 		case "$partname" in
-		modemst1|modemst2|fsg|fsc)
+		modemst1|modemst2|fsg|fsc|oem_stanvbk|oem_dycnvbk)
 			if ! ln -sf "/dev/${partition##*/}" \
 				"/dev/disk/by-partlabel/$partname"; then
 				echo "Unable to link modem partition: $partname"
@@ -47,7 +47,7 @@ start_rmtfs()
 	echo "rmtfs service started"
 }
 
-start_mss()
+prepare_mss_firmware()
 {
 	modem_dev=
 	for partition in /sys/class/block/*; do
@@ -79,23 +79,7 @@ start_mss()
 		echo "Unable to set firmware search path"
 		return 1
 	fi
-
-	for remoteproc in /sys/class/remoteproc/remoteproc*; do
-		[ -r "$remoteproc/name" ] || continue
-		case "$(cat "$remoteproc/name")" in
-		*4080000*)
-			if echo start > "$remoteproc/state"; then
-				echo "MSM8998 modem subsystem started"
-				return 0
-			fi
-			echo "Unable to start MSM8998 modem subsystem"
-			return 1
-			;;
-		esac
-	done
-
-	echo "MSM8998 modem remoteproc not found"
-	return 1
+	echo "MSM8998 modem firmware prepared"
 }
 
 start_shell()
@@ -180,10 +164,12 @@ fi
 [ -e /proc/sys/kernel/dmesg_restrict ] && echo 0 > /proc/sys/kernel/dmesg_restrict
 mkdir -p /dev/pts
 mount -t devpts devpts /dev/pts
-if start_rmtfs; then
-	start_mss
+if prepare_mss_firmware; then
+	if ! start_rmtfs; then
+		echo "MSS left stopped because rmtfs is unavailable"
+	fi
 else
-	echo "MSS left stopped because rmtfs is unavailable"
+	echo "MSS left stopped because modem firmware is unavailable"
 fi
 echo "OnePlus 5T initramfs ready; connect with adb shell."
 start_shell
