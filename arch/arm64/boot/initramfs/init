@@ -10,6 +10,43 @@ screen()
 	printf '%s\n' "$*" > /dev/tty0
 }
 
+start_rmtfs()
+{
+	if ! mkdir -p /dev/disk/by-partlabel; then
+		echo "Unable to create partition-label links"
+		return 1
+	fi
+
+	for partition in /sys/class/block/*; do
+		[ -r "$partition/uevent" ] || continue
+		partname=$(sed -n 's/^PARTNAME=//p' "$partition/uevent")
+		case "$partname" in
+		modemst1|modemst2|fsg|fsc)
+			if ! ln -sf "/dev/${partition##*/}" \
+				"/dev/disk/by-partlabel/$partname"; then
+				echo "Unable to link modem partition: $partname"
+				return 1
+			fi
+			;;
+		esac
+	done
+
+	if [ ! -c /dev/qcom_rmtfs_mem1 ]; then
+		echo "RMTFS memory device is missing"
+		return 1
+	fi
+	/usr/bin/rmtfs -r -P -s >/tmp/rmtfs.log 2>&1 &
+	rmtfs_pid=$!
+	sleep 1
+	if ! kill -0 "$rmtfs_pid" 2>/dev/null; then
+		echo "rmtfs failed to start"
+		cat /tmp/rmtfs.log
+		return 1
+	fi
+
+	echo "rmtfs service started"
+}
+
 start_mss()
 {
 	modem_dev=
@@ -143,6 +180,10 @@ fi
 [ -e /proc/sys/kernel/dmesg_restrict ] && echo 0 > /proc/sys/kernel/dmesg_restrict
 mkdir -p /dev/pts
 mount -t devpts devpts /dev/pts
-start_mss
+if start_rmtfs; then
+	start_mss
+else
+	echo "MSS left stopped because rmtfs is unavailable"
+fi
 echo "OnePlus 5T initramfs ready; connect with adb shell."
 start_shell
