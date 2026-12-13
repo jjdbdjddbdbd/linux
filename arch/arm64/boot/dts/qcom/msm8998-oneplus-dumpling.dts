@@ -34,6 +34,32 @@
 	status = "okay";
 };
 
+&wifi {
+	status = "okay";
+};
+
+&gpucc {
+	status = "okay";
+};
+
+&adreno_gpu {
+	status = "okay";
+
+	zap-shader {
+		memory-region = <&zap_shader_region>;
+		firmware-name = "a540_zap.mdt";
+	};
+
+	opp-table {
+		/delete-node/ opp-710000097;
+		/delete-node/ opp-670000048;
+		/delete-node/ opp-596000097;
+		/delete-node/ opp-515000097;
+		/delete-node/ opp-414000000;
+		/delete-node/ opp-342000000;
+	};
+};
+
 &mdss {
 	status = "okay";
 	resets = <&mmcc MDSS_BCR>;
