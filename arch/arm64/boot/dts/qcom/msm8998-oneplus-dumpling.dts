@@ -38,6 +38,10 @@
 	status = "okay";
 };
 
+&remoteproc_mss {
+	status = "okay";
+};
+
 &mdss {
 	status = "okay";
 	resets = <&mmcc MDSS_BCR>;

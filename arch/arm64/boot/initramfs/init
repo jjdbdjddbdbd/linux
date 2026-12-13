@@ -10,6 +10,57 @@ screen()
 	printf '%s\n' "$*" > /dev/tty0
 }
 
+start_mss()
+{
+	modem_dev=
+	for partition in /sys/class/block/*; do
+		[ -r "$partition/uevent" ] || continue
+		if grep -q '^PARTNAME=modem$' "$partition/uevent"; then
+			modem_dev="/dev/${partition##*/}"
+			break
+		fi
+	done
+
+	if [ -z "$modem_dev" ]; then
+		echo "Modem firmware partition not found"
+		return 1
+	fi
+
+	if ! mkdir -p /firmware; then
+		echo "Unable to create /firmware"
+		return 1
+	fi
+	if ! mount -t vfat -o ro "$modem_dev" /firmware; then
+		echo "Unable to mount modem firmware partition: $modem_dev"
+		return 1
+	fi
+	if [ ! -r /firmware/image/mba.mbn ] || [ ! -r /firmware/image/modem.mdt ]; then
+		echo "MSS firmware files are missing from /firmware/image"
+		return 1
+	fi
+	if ! echo /firmware/image > /sys/module/firmware_class/parameters/path; then
+		echo "Unable to set firmware search path"
+		return 1
+	fi
+
+	for remoteproc in /sys/class/remoteproc/remoteproc*; do
+		[ -r "$remoteproc/name" ] || continue
+		case "$(cat "$remoteproc/name")" in
+		*4080000*)
+			if echo start > "$remoteproc/state"; then
+				echo "MSM8998 modem subsystem started"
+				return 0
+			fi
+			echo "Unable to start MSM8998 modem subsystem"
+			return 1
+			;;
+		esac
+	done
+
+	echo "MSM8998 modem remoteproc not found"
+	return 1
+}
+
 start_shell()
 {
 	exec /bin/busybox setsid /bin/busybox cttyhack /bin/sh
@@ -92,5 +143,6 @@ fi
 [ -e /proc/sys/kernel/dmesg_restrict ] && echo 0 > /proc/sys/kernel/dmesg_restrict
 mkdir -p /dev/pts
 mount -t devpts devpts /dev/pts
+start_mss
 echo "OnePlus 5T initramfs ready; connect with adb shell."
 start_shell
