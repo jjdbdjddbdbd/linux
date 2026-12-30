@@ -3,3 +3,6 @@ Image
 Image.gz
 vmlinuz*
 image.fit
+Image.gz-dtb
+boot.img
+initramfs.cpio.gz

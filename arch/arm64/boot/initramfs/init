@@ -1,0 +1,44 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+
+export PATH=/sbin:/bin:/usr/sbin:/usr/bin
+
+mkdir -p /proc /sys /dev
+
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mount -t devtmpfs devtmpfs /dev
+
+mkdir -p /dev/pts
+mount -t devpts devpts /dev/pts
+mount -t configfs none /sys/kernel/config
+
+# USB gadget: RNDIS (USB 网卡), 设备 IP 192.168.11.10/24
+GADGET=/sys/kernel/config/usb_gadget/g1
+mkdir -p $GADGET
+cd $GADGET
+
+echo 0x1d6b > idVendor
+echo 0x0104 > idProduct
+echo 0x0100 > bcdDevice
+echo 0x0200 > bcdUSB
+
+mkdir -p strings/0x409
+echo "msm8998" > strings/0x409/serialnumber
+echo "msm8998" > strings/0x409/manufacturer
+echo "msm8998 RNDIS" > strings/0x409/product
+
+mkdir -p configs/c.1/strings/0x409
+echo "RNDIS" > configs/c.1/strings/0x409/configuration
+
+mkdir -p functions/rndis.usb0
+ln -s functions/rndis.usb0 configs/c.1/
+
+ls /sys/class/udc > UDC
+
+ifconfig lo up
+ifconfig usb0 192.168.11.10 netmask 255.255.255.0 up
+
+cd /
+telnetd -l /bin/sh
+/bin/sh

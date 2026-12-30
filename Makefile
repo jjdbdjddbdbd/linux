@@ -5,6 +5,10 @@ SUBLEVEL = 0
 EXTRAVERSION =
 NAME = Baby Opossum Posse
 
+ARCH ?= arm64
+LLVM ?= 1
+CLANG_TRIPLE ?= aarch64-linux-gnu-
+
 # *DOCUMENTATION*
 # To see a list of typical targets execute "make help"
 # More info can be located in ./README
@@ -1626,7 +1630,7 @@ PHONY += distclean
 distclean: mrproper
 	@find . $(RCS_FIND_IGNORE) \
 		\( -name '*.orig' -o -name '*.rej' -o -name '*~' \
-		-o -name '*.bak' -o -name '#*#' -o -name '*%' \
+		-o -name '*.bak' -o -name '*.dbg' -o -name 'vdso.so' -o -name '#*#' -o -name '*%' \
 		-o -name 'core' -o -name tags -o -name TAGS -o -name 'cscope*' \
 		-o -name GPATH -o -name GRTAGS -o -name GSYMS -o -name GTAGS \) \
 		-type f -print | xargs rm -f
